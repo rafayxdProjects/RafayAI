@@ -1,0 +1,53 @@
+name: Build and attach APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Attach APK to v1.0.0 release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: RafayAI v1.0.0
+          make_latest: true
+          overwrite_files: true
+          body: |
+            First release of RafayAI.
+
+            - Android chat app with bring-your-own API key (OpenAI-compatible endpoints such as freeLLMAPI).
+            - Settings for Base URL, API key, model and system prompt.
+            - Streaming chat responses.
+
+            Built with Kotlin + Jetpack Compose (min SDK 26).
+
+            Download the APK below (`app-debug.apk`) and install it on Android 8.0 or newer.
+            You may need to allow installs from unknown sources.
+          files: app/build/outputs/apk/debug/app-debug.apk
